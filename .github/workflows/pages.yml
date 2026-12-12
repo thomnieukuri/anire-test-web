@@ -1,0 +1,44 @@
+# テストページ（GitHub Pages）を出す。12/12 から：
+#   game.zip が GitHub の 1 ファイル 100MB をこえたので、リポジトリには dev/game.zip.part00, part01 … と分けて置き、
+#   ここで1つの game.zip につないでからページに出す（ページの出し方の設定は「GitHub Actions」）
+name: テストページを出す
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: 分けて置いた game.zip をつなぐ
+        run: |
+          set -e
+          mkdir _site
+          cp -a dev _site/dev
+          for d in $(find _site -name 'game.zip.part00' -printf '%h\n'); do
+            cat "$d"/game.zip.part* > "$d"/game.zip
+            rm "$d"/game.zip.part*
+            ls -l "$d"/game.zip
+          done
+          du -sh _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
