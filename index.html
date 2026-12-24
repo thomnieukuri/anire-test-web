@@ -1,0 +1,938 @@
+<!doctype html>
+<html lang="en-us">
+
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <title>アンダードッグ・イレブン 体験版</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <link rel="manifest" href="manifest.json" crossorigin="use-credentials" />
+  <link rel="icon" href="icons/icon-72x72.png" sizes="72x72" type="image/png" />
+  <link rel="icon" href="icons/icon-96x96.png" sizes="96x96" type="image/png" />
+  <link rel="icon" href="icons/icon-128x128.png" sizes="128x128" type="image/png" />
+  <link rel="icon" href="icons/icon-144x144.png" sizes="144x144" type="image/png" />
+  <link rel="icon" href="icons/icon-152x152.png" sizes="152x152" type="image/png" />
+  <link rel="icon" href="icons/icon-192x192.png" sizes="192x192" type="image/png" />
+  <link rel="icon" href="icons/icon-384x384.png" sizes="384x384" type="image/png" />
+  <link rel="icon" href="icons/icon-512x512.png" sizes="512x512" type="image/png" />
+  <!-- ios support -->
+  <link rel="apple-touch-icon" href="icons/icon-72x72.png" sizes="72x72" type="image/png" />
+  <link rel="apple-touch-icon" href="icons/icon-96x96.png" sizes="96x96" type="image/png" />
+  <link rel="apple-touch-icon" href="icons/icon-128x128.png" sizes="128x128" type="image/png" />
+  <link rel="apple-touch-icon" href="icons/icon-144x144.png" sizes="144x144" type="image/png" />
+  <link rel="apple-touch-icon" href="icons/icon-152x152.png" sizes="152x152" type="image/png" />
+  <link rel="apple-touch-icon" href="icons/icon-192x192.png" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="icons/icon-384x384.png" sizes="384x384" type="image/png" />
+  <link rel="apple-touch-icon" href="icons/icon-512x512.png" sizes="512x512" type="image/png" />
+
+  <meta name="theme-color" content="#000" />
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="アンイレ">
+
+
+  <style>
+    html {
+      background: #444;
+      font-family: sans-serif;
+    }
+
+    body, html {
+      overscroll-behavior: none;
+    }
+
+    #canvas, #overlayDiv {
+      position: absolute;
+      top: 0px;
+      left: 0px;
+
+      width: 100%;
+      height: 100%;
+
+      border: 0 none;
+    }
+
+    #canvas {
+      background: #000;
+    }
+
+    .visible {
+      visibility: visible;
+      opacity: 1.0;
+      transition: opacity .1s linear;
+    }
+
+    .hidden {
+      visibility: hidden;
+      opacity: 0;
+      transition: visibility 0s .25s, opacity .25s linear;
+    }
+
+    #statusDiv, #inputDiv {
+      background: rgba(0, 0, 0, 0.75);
+      width: 50%;
+      margin: auto;
+      min-width: 340px;
+      padding: 10px;
+
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+
+      border-radius: 0 0 5px 5px;
+    }
+
+    #statusTextDiv {
+      overflow: auto;
+      max-height: 40vh;
+      color: #ccc;
+      font-size: 14px;
+    }
+
+    #statusProgress {
+      display: none;
+      width: 100%;
+    }
+
+    #inputDiv {
+      width: 65%;
+      padding-left: 10px;
+      padding-right: 20px;
+    }
+
+    #inputPrompt {
+      color: #eee;
+      font-size: 150%;
+      margin-bottom: 1em;
+      margin-top: 1em;
+
+    }
+
+    #inputText {
+      width: 100%;
+      font-size: 175%;
+      padding: 5px;
+      background: inherit;
+      color: #eee;
+    }
+
+    #inputText:focus {
+      color: #ffffff;
+    }
+
+    #ContextContainer {
+      position: absolute;
+      left: 0px;
+      top: 0px;
+      color: white;
+    }
+
+    #ContextContainer.shown {
+      background: rgba(0, 0, 0, 0.5);
+      border-radius: 0px 0px 5px 0px;
+    }
+
+    #ContextButton {
+      text-decoration: none;
+      color: lightgrey;
+      font-size: xx-large;
+      cursor: pointer;
+      user-select: none;
+      -moz-user-select: none;
+      padding: 10px 10px;
+      opacity: .75;
+    }
+
+    #ContextButton:focus {
+      outline: none;
+      color: #ffffff;
+      opacity: 1.0;
+    }
+
+    #ContextMenu a {
+      text-decoration: none;
+      color: lightgrey;
+      background: #444;
+      height: 48px;
+      width: 250px;
+      border-radius: 5px;
+      border: 1px solid lightgrey;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 5px 5px;
+      opacity: 1.0;
+    }
+
+    #ContextMenu a:hover {
+      text-decoration: none;
+      background: #666666;
+      color: #ffffff
+    }
+
+    #presplash {
+        position: absolute;
+        top: 0;
+        left: 0;
+        display: block;
+        margin: auto;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+
+  </style>
+
+  <!-- anire-testgate:head -->
+  <meta name="robots" content="noindex, nofollow">
+  <style>
+    :root { --paper: #f6f0e1; --ink: #3c2d23; --soft: #8c735f; --red: #cd4646; --teal: #2f6f76; --line: #d9ccb0; }
+    .ag-wrap { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+      background: rgba(20, 16, 12, .88); padding: 16px; box-sizing: border-box;
+      font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif; }
+    .ag-card { background: var(--paper); color: var(--ink); border-radius: 10px; width: 100%; max-width: 560px;
+      max-height: 100%; overflow-y: auto; box-sizing: border-box; padding: 26px 22px 22px; box-shadow: 0 8px 30px rgba(0,0,0,.4);
+      -webkit-overflow-scrolling: touch; }
+    .ag-card h1 { font-size: 22px; margin: 0 0 6px; text-align: center; }
+    .ag-card h2 { font-size: 16px; margin: 22px 0 8px; }
+    .ag-card p { font-size: 14px; line-height: 1.7; margin: 6px 0; }
+    .ag-sub { color: var(--soft); text-align: center; }
+    .ag-card input[type=text], .ag-card textarea, .ag-card select { width: 100%; box-sizing: border-box; font-size: 16px;
+      padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 8px; background: #fffdf7; color: var(--ink); font-family: inherit; }
+    .ag-card textarea { min-height: 76px; resize: vertical; line-height: 1.6; }
+    .ag-code { text-align: center; letter-spacing: .15em; text-transform: uppercase; font-size: 20px !important; }
+    .ag-btn { display: block; width: 100%; margin-top: 16px; padding: 13px; font-size: 17px; font-weight: bold; border: 0;
+      border-radius: 8px; background: var(--red); color: #fff; cursor: pointer; font-family: inherit; }
+    .ag-btn.sub { background: transparent; color: var(--ink); border: 1.5px solid var(--line); font-weight: normal; margin-top: 10px; }
+    .ag-btn:disabled { opacity: .5; }
+    .ag-err { color: var(--red); font-size: 14px; min-height: 1.4em; text-align: center; }
+    .ag-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ag-pills label { flex: 1 1 auto; text-align: center; }
+    .ag-pills input { position: absolute; opacity: 0; pointer-events: none; }
+    .ag-pills span { display: block; padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 999px; font-size: 14px;
+      background: #fffdf7; cursor: pointer; white-space: nowrap; }
+    .ag-pills input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .ag-pills input:focus-visible + span { outline: 2px solid var(--teal); outline-offset: 2px; }
+    .ag-scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--soft); margin-top: 4px; }
+    .ag-auto { background: #efe6d1; border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.7; white-space: pre-wrap; }
+    .ag-hidden { display: none !important; }
+    .ah-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+    .ah-row b { font-size: 16px; }
+    .ah-row .st { font-size: 13px; color: var(--soft); }
+    .ah-row .st.done { color: var(--teal); font-weight: bold; }
+    .ah-row button { flex: 0 0 auto; padding: 8px 16px; border-radius: 999px; border: 1.5px solid var(--red); background: #fff; color: var(--red); font-size: 14px; font-family: inherit; }
+    .ag-pills.multi span { white-space: normal; }
+  </style>
+  <!-- /anire-testgate:head -->
+</head>
+
+<body>
+  <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex=-1></canvas>
+  <div id="overlayDiv"></div>
+
+  <img id="presplash" src="web-presplash.jpg">
+
+  <div id="ContextContainer">
+    <a id="ContextButton">&#8801;</a><br />
+    <div id="ContextMenu" style="display: none;">
+      <input id="ID_SavegamesImport" type="file" onchange="onSavegamesImport(this)" accept="application/zip"
+        style=display:none></input>
+      <a href="javascript:document.getElementById('ID_SavegamesImport').click();">Import Saves</a>
+      <a href="javascript:onSavegamesExport();">Export Saves</a>
+      <a href="javascript:FSDownload('/log.txt', 'text/plain');">Download Log</a>
+      <a href="https://www.renpy.org/" target="_blank">
+          Powered by Ren'Py
+      </a>
+      </span>
+    </div>
+  </div>
+
+  <div id="statusDiv" class="hidden">
+    <div id="statusTextDiv"></div>
+    <progress id="statusProgress" value="0" max="100"></progress>
+  </div>
+
+  <div id="inputDiv" class="hidden">
+    <form id="inputForm">
+      <div id="inputPrompt"></div>
+      <input id="inputText" type="text">
+    </form>
+  </div>
+
+  <script>
+      // The URL to game.zip, relative to the URL of this file.
+      window.gameZipURL = 'game.zip';
+
+      // Register the service worker.
+      if (navigator.serviceWorker) {
+          if (!navigator.serviceWorker.controller) {
+              navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'all' });
+          }
+      }
+  </script>
+  <!-- anire-pregrow -->
+<script>
+/* v0.44.90：1コマごとの待ち時間をなくす（作者 12/23「画面内の動くもののFPSが低い」）。
+   ゲームは1コマ描くたびに「0秒待つ」を2回する。ブラウザは続けて呼ばれた setTimeout(0) を 4ミリ秒以上に延ばすので、
+   毎コマ 8〜10ミリ秒を捨てていた。0秒のときは MessageChannel で、すぐに続きへ進める。
+   速い端末で描きすぎないよう、描いたコマ（anireDrew。web_perf.rpy が知らせる）がまだ画面に出ていないときは、出るのを待つ */
+(function () { try {
+  var ST = window.setTimeout.bind(window), ch = new MessageChannel(), q = [], held = null, shown = true, last = 0;
+  ch.port1.onmessage = function () { var f = q.shift(); if (f) { f(); } };
+  function post(f) { q.push(f); ch.port2.postMessage(0); }
+  function arm() { shown = false; requestAnimationFrame(tick); }
+  function tick() {
+    if (held && performance.now() - last < 12) { requestAnimationFrame(tick); return; }      // 120Hz の画面でも、1秒に60コマくらいまで
+    shown = true; release();
+  }
+  function release() { if (held) { var f = held; held = null; last = performance.now(); arm(); post(f); } }
+  window.setTimeout = function (f, ms) {
+    if (ms !== 0 || typeof f !== "function" || arguments.length > 2) { return ST.apply(null, arguments); }
+    if (window.anireDrew) {
+      window.anireDrew = 0;
+      if (!shown && !held) { held = f; ST(release, 60); return 0; }      // 画面がかくれているときは rAF が来ないので、60ミリ秒で進める
+      last = performance.now(); arm();
+    }
+    post(f); return 0;
+  };
+} catch (e) {} })();
+/* v0.44.7：スマホでは、ゲームの絵（canvas）を画面の細かさ（devicePixelRatio、3 など）そのままで描かず、
+   ゲームの大きさ（横 1280）に近い細かさで描く。描く点の数が 1/4〜1/5 になり、試合のボードなどのカクつきが減る
+   （ブラウザで測ると、スマホと同じ細かさで 1コマ 95ms → 27ms）。
+   v0.44.89：横 1300 → 1920 に上げた。1300 だと、横長のスマホではゲームの絵が 1040×585 くらいに縮んで描かれ、それを画面で2倍に
+   引きのばすので、立ち絵の線がガタついて見えた（作者 12/23「立ち絵がまたギザギザして見える」）。1920 なら 2倍の絵（@2）が使われる */
+(function () { try {
+  var d = window.devicePixelRatio || 1, side = Math.max(screen.width, screen.height);
+  var HI = 1920, LO = 1300, low = false;
+  try { low = localStorage.getItem("anire-res") === "low"; } catch (e) {}
+  function cap(px) { return Math.min(d, Math.max(1, px / side)); }
+  var c = cap(low ? LO : HI);
+  if (cap(HI) >= d && cap(LO) >= d) { return; }      // PC など：もとのまま
+  Object.defineProperty(window, "devicePixelRatio", { get: function () { return c; }, configurable: true });
+  if (low || cap(LO) === cap(HI)) { return; }
+  /* v0.44.89：細かさを上げて重くなる端末では、前の細かさ（1300）にもどす。重いかどうかはゲーム側（web_perf.rpy）が測って、これを呼ぶ。
+     その端末では次からも低いまま */
+  window.anireLowRes = function () {
+    window.anireLowRes = null; c = cap(LO);
+    try { localStorage.setItem("anire-res", "low"); } catch (e) {}
+    window.dispatchEvent(new Event("resize"));
+  };
+} catch (e) {} })();
+</script>
+<script>
+/* v0.40.1：起動したときに、ゲームのメモリ（WebAssembly）を一度だけ広げておく（tools/web_mobile.py の説明を見る） */
+window.Module = window.Module || {};
+Module.preRun = Module.preRun || [];
+Module.preRun.push(function () {
+  try {
+    var want = 432 * 1024 * 1024;
+    if (typeof wasmMemory !== "undefined" && typeof growMemory === "function" && wasmMemory.buffer.byteLength < want) {
+      growMemory(want);
+    }
+  } catch (e) {}
+});
+</script>
+<!-- /anire-pregrow -->
+
+<!-- anire-mobile -->
+<style>
+  /* 見えている高さにぴったり合わせる（iPhone の Safari は 100% だとツールバーのぶん下が見切れる） */
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #000; }
+  #canvas, #overlayDiv { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; height: 100dvh; height: var(--anm-h, 100dvh); }
+  #anm-rot, #anm-fs, #anm-a2hs-link { position: fixed; z-index: 50; font-family: sans-serif; display: none; }
+  #anm-rot { left: 0; right: 0; bottom: 18px; text-align: center; color: #ddd; font-size: 15px; line-height: 1.6; pointer-events: none; }
+  #anm-fs { left: 50%; transform: translateX(-50%); top: 6px; padding: 5px 12px; border: 1px solid #888; border-radius: 6px; background: rgba(30,30,30,.7); color: #fff; font-size: 13px; }  /* v0.32.2：右上の「戻る・メニュー」の付箋と重ならないように、上のまん中へ */
+  #anm-a2hs-link { left: 0; right: 0; bottom: 52px; text-align: center; }
+  #anm-a2hs-link button { background: none; border: none; color: #9cc6ff; font-size: 14px; text-decoration: underline; }
+  #anm-a2hs { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.72); display: none; align-items: center; justify-content: center; font-family: sans-serif; }
+  #anm-a2hs .box { width: min(88vw, 460px); max-height: 86vh; overflow: auto; background: #fffdf6; color: #3c2d23; border-radius: 10px; padding: 20px 22px; box-sizing: border-box; font-size: 15px; line-height: 1.7; }
+  #anm-a2hs h2 { margin: 0 0 8px; font-size: 18px; color: #cd4646; }
+  #anm-a2hs ol { margin: 6px 0 10px; padding-left: 1.4em; }
+  #anm-a2hs .note { font-size: 13px; color: #8c735f; }
+  #anm-a2hs .close { position: sticky; bottom: 0; display: block; margin: 14px auto 0; padding: 8px 28px; border: none; border-radius: 6px; background: #3c2d23; color: #fff; font-size: 15px; }
+  @media (max-height: 500px) {
+    #anm-a2hs .box { max-height: 94vh; padding: 12px 18px; font-size: 13px; line-height: 1.55; }
+    #anm-a2hs h2 { font-size: 15px; margin-bottom: 4px; }
+    #anm-a2hs ol { margin: 4px 0 6px; }
+    #anm-a2hs .close { margin-top: 8px; padding: 6px 24px; }
+  }
+  @media (orientation: portrait) {
+    #anm-fs { top: auto; right: auto; left: 50%; transform: translateX(-50%); bottom: 90px; }
+  }
+</style>
+<div id="anm-rot">スマホを横にすると、画面が大きくなります</div>
+<button id="anm-fs" type="button">全画面</button>
+<div id="anm-a2hs-link"><button type="button">全画面で遊ぶには</button></div>
+<div id="anm-a2hs"><div class="box">
+  <h2>全画面で遊ぶには（iPhone）</h2>
+  iPhone の Safari では、ゲーム画面を全画面にできません。ホーム画面に追加して、そこから開くと、アドレスバーのない大きな画面で遊べます。
+  <ol>
+    <li>画面の下（または上）の共有ボタン（四角に上向きの矢印）を押す</li>
+    <li>「ホーム画面に追加」を押す</li>
+    <li>ホーム画面にできたアイコンから開いて、スマホを横にする</li>
+  </ol>
+  <div class="note">※ホーム画面から開くと、Safari とは別の保存場所になります。Safari で遊んだセーブは引き継がれないので、ホーム画面に追加するなら、遊びはじめる前がおすすめです。</div>
+  <button class="close" type="button">閉じる</button>
+</div></div>
+<script>
+(function () {
+  var ua = navigator.userAgent || "";
+  var isIOS = /iPhone|iPod/.test(ua);   // iPad は全画面の仕組みがあるので、Android と同じボタンを出す
+  var isTouch = (navigator.maxTouchPoints || 0) > 0 || "ontouchstart" in window;
+  var standalone = window.navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches);
+  var de = document.documentElement;
+  // 消音スイッチが入っていても音を鳴らす（iPhone の Safari 16.4 から。ほかのブラウザでは何もしない）
+  function audioPlayback() {
+    try { if (navigator.audioSession && navigator.audioSession.type !== "playback") { navigator.audioSession.type = "playback"; } } catch (e) {}
+  }
+  audioPlayback();
+  ["touchend", "pointerup", "click"].forEach(function (ev) { document.addEventListener(ev, audioPlayback, true); });
+  var canFS = !!(de.requestFullscreen || de.webkitRequestFullscreen) && !isIOS;
+  var rot = document.getElementById("anm-rot");
+  var fs = document.getElementById("anm-fs");
+  var link = document.getElementById("anm-a2hs-link");
+  var modal = document.getElementById("anm-a2hs");
+  function fit() {
+    var vv = window.visualViewport;
+    var h = vv ? vv.height : window.innerHeight;
+    de.style.setProperty("--anm-h", Math.round(h) + "px");
+    window.scrollTo(0, 0);
+  }
+  function inFS() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function portrait() { return window.innerHeight > window.innerWidth; }
+  function update() {
+    fit();
+    if (!isTouch) { return; }
+    rot.style.display = portrait() ? "block" : "none";
+    fs.style.display = (canFS && !inFS() && !standalone) ? "block" : "none";
+    /* v0.44.89：横の黒い余白に入るときは、そこへ（行動マップの右上のボタンや、日付の札と重ならないように） */
+    var side = (window.innerWidth - window.innerHeight * 16 / 9) / 2, inSide = !portrait() && side >= 68;
+    fs.style.left = inSide ? Math.round(side / 2) + "px" : "50%";
+    fs.style.top = inSide ? "56px" : "6px";
+    fs.style.padding = inSide ? "5px 8px" : "5px 12px";
+    link.style.display = (isIOS && !standalone && portrait()) ? "block" : "none";
+  }
+  fs.addEventListener("click", function () {
+    var p = de.requestFullscreen ? de.requestFullscreen() : de.webkitRequestFullscreen();
+    function lock() { try { screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape").catch(function () {}); } catch (e) {} }
+    if (p && p.then) { p.then(lock).catch(function () {}); } else { lock(); }
+    setTimeout(function () { var c = document.getElementById("canvas"); c && c.focus && c.focus(); }, 300);
+  });
+  function openGuide() { modal.style.display = "flex"; }
+  link.querySelector("button").addEventListener("click", openGuide);
+  modal.querySelector(".close").addEventListener("click", function () {
+    modal.style.display = "none";
+    try { localStorage.setItem("anire_a2hs_seen", "1"); } catch (e) {}
+  });
+  document.addEventListener("fullscreenchange", update);
+  document.addEventListener("webkitfullscreenchange", update);
+  window.addEventListener("resize", update);
+  if (window.visualViewport) { window.visualViewport.addEventListener("resize", update); }
+  window.addEventListener("orientationchange", function () { setTimeout(update, 300); });
+  update();
+  if (isIOS && !standalone) {
+    var seen = false;
+    try { seen = localStorage.getItem("anire_a2hs_seen") === "1"; } catch (e) {}
+    if (!seen) { setTimeout(openGuide, 1500); }
+  }
+})();
+</script>
+<style>
+  /* セーブのメモなど、ブラウザの入力欄を使うとき（v0.32.1）：スマホのキーボードの「完了」では閉じないことがあるので「決定」ボタンを足す */
+  #anm-ok { margin-top: 8px; font-size: 18px; padding: 6px 26px; border-radius: 6px; border: 1px solid #c9a94a; background: #f5e6a8; color: #3c2d23; }
+</style>
+<script>
+(function () {
+  var f = document.getElementById("inputForm");
+  if (f && !document.getElementById("anm-ok")) {
+    var b = document.createElement("button");
+    b.type = "submit"; b.id = "anm-ok"; b.textContent = "決定";
+    f.appendChild(b);
+  }
+})();
+</script>
+<!-- /anire-mobile -->
+
+  <!-- anire-testgate:body -->
+  <div id="anireGate" class="ag-wrap">
+    <div class="ag-card">
+      <h1>アンダードッグ・イレブン</h1>
+      <p class="ag-sub">テストプレイ用のページです</p>
+      <div id="agGateForm">
+        <p>招待コードを入れてください。</p>
+        <input id="agCode" class="ag-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX">
+        <div id="agGateErr" class="ag-err"></div>
+        <button id="agGateBtn" class="ag-btn" type="button">はじめる</button>
+        <p class="ag-sub" style="margin-top:14px">テストの期間：1月10日まで<br>このページのことは、ほかの人には教えないでね</p>
+      </div>
+      <div id="agGateOver" class="ag-hidden">
+        <p style="text-align:center">テストの期間（1月10日まで）は終わりました。<br>遊んでくれて、ありがとうございました！</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="anireSurvey" class="ag-wrap ag-hidden"><div class="ag-card">
+    <div id="ahList">
+      <h1>アンケート</h1>
+      <p class="ag-sub">章ごとの短いアンケートと、最後のまとめのアンケートがあります。書くものをえらんでください</p>
+      <div id="ahRows"></div>
+      <button id="ahHubClose" class="ag-btn sub" type="button">ゲームにもどる</button>
+    </div>
+    <div class="ah-form ag-hidden" data-form="prologue"><h1>プロローグのアンケート</h1><p class="ag-sub">短くてもいいので、全部の質問に答えてもらえると助かります</p>
+<h2>1. この章はおもしろかった？</h2>
+<div class="ag-pills"><label><input type="radio" name="prologue_c1" value="5"><span>5</span></label><label><input type="radio" name="prologue_c1" value="4"><span>4</span></label><label><input type="radio" name="prologue_c1" value="3"><span>3</span></label><label><input type="radio" name="prologue_c1" value="2"><span>2</span></label><label><input type="radio" name="prologue_c1" value="1"><span>1</span></label></div>
+<div class="ag-scale"><span>5 とてもおもしろい</span><span>1 つまらない</span></div>
+<h2>2. 主人公の蓮に、気持ちを寄せられた？</h2>
+<div class="ag-pills"><label><input type="radio" name="prologue_s1" value="寄せられた"><span>寄せられた</span></label><label><input type="radio" name="prologue_s1" value="少し"><span>少し</span></label><label><input type="radio" name="prologue_s1" value="あまり"><span>あまり</span></label></div>
+<h2>3. はじめの操作や画面で、迷ったところは？</h2>
+<textarea name="prologue_s2" placeholder="例：どこを押せば進むかわからなかった、など"></textarea>
+<h2>4. いちばんよかった場面は？</h2>
+<textarea name="prologue_c2" placeholder="例：○○が△△する場面。なぜよかったかも、ひとことあるとうれしいです"></textarea>
+<h2>5. 退屈だった・長いと感じた場面は？</h2>
+<textarea name="prologue_c3" placeholder="例：○○の会話が長い、△△の説明がくり返し"></textarea>
+<h2>6. わかりにくかった・引っかかったところは？</h2>
+<textarea name="prologue_c4" placeholder="話の流れ・人の気持ち・サッカーの場面・操作など"></textarea>
+<h2>7. 誤字・おかしな表示・動きがおかしいところは？</h2>
+<textarea name="prologue_c5" placeholder="どの場面か（だれのセリフのあたりか）と、何が起きたか"></textarea>
+<h2>8. このまま次の章も遊びたい？</h2>
+<div class="ag-pills"><label><input type="radio" name="prologue_c6" value="すぐ遊びたい"><span>すぐ遊びたい</span></label><label><input type="radio" name="prologue_c6" value="遊びたい"><span>遊びたい</span></label><label><input type="radio" name="prologue_c6" value="少し休みたい"><span>少し休みたい</span></label><label><input type="radio" name="prologue_c6" value="あまり"><span>あまり</span></label></div>
+<h2>自動でいっしょに送られる情報</h2><p class="ag-sub" style="text-align:left">名前やメールアドレスなど、あなたが分かるものは入りません</p><div class="ag-auto ah-auto"></div>
+<div class="ah-err ag-err"></div><button class="ag-btn ah-send" type="button">送信して、つづきへ</button><button class="ag-btn sub ah-later" type="button">あとで答える（書いたところは残ります）</button><button class="ag-btn sub ah-copy ag-hidden" type="button">送れないときは：内容をコピー（X の DM などで送ってね）</button></div>
+<div class="ah-form ag-hidden" data-form="chapter1"><h1>第1章のアンケート</h1><p class="ag-sub">短くてもいいので、全部の質問に答えてもらえると助かります</p>
+<h2>1. この章はおもしろかった？</h2>
+<div class="ag-pills"><label><input type="radio" name="chapter1_c1" value="5"><span>5</span></label><label><input type="radio" name="chapter1_c1" value="4"><span>4</span></label><label><input type="radio" name="chapter1_c1" value="3"><span>3</span></label><label><input type="radio" name="chapter1_c1" value="2"><span>2</span></label><label><input type="radio" name="chapter1_c1" value="1"><span>1</span></label></div>
+<div class="ag-scale"><span>5 とてもおもしろい</span><span>1 つまらない</span></div>
+<h2>2. サッカー部が動きだすまでの話に、引きこまれた？</h2>
+<div class="ag-pills"><label><input type="radio" name="chapter1_s1" value="引きこまれた"><span>引きこまれた</span></label><label><input type="radio" name="chapter1_s1" value="ふつう"><span>ふつう</span></label><label><input type="radio" name="chapter1_s1" value="長く感じた"><span>長く感じた</span></label></div>
+<h2>3. 練習メニューと自由行動の選び方はわかった？</h2>
+<div class="ag-pills"><label><input type="radio" name="chapter1_s2" value="わかった"><span>わかった</span></label><label><input type="radio" name="chapter1_s2" value="なんとなく"><span>なんとなく</span></label><label><input type="radio" name="chapter1_s2" value="わからなかった"><span>わからなかった</span></label></div>
+<h2>4. いちばんよかった場面は？</h2>
+<textarea name="chapter1_c2" placeholder="例：○○が△△する場面。なぜよかったかも、ひとことあるとうれしいです"></textarea>
+<h2>5. 退屈だった・長いと感じた場面は？</h2>
+<textarea name="chapter1_c3" placeholder="例：○○の会話が長い、△△の説明がくり返し"></textarea>
+<h2>6. わかりにくかった・引っかかったところは？</h2>
+<textarea name="chapter1_c4" placeholder="話の流れ・人の気持ち・サッカーの場面・操作など"></textarea>
+<h2>7. 誤字・おかしな表示・動きがおかしいところは？</h2>
+<textarea name="chapter1_c5" placeholder="どの場面か（だれのセリフのあたりか）と、何が起きたか"></textarea>
+<h2>8. このまま次の章も遊びたい？</h2>
+<div class="ag-pills"><label><input type="radio" name="chapter1_c6" value="すぐ遊びたい"><span>すぐ遊びたい</span></label><label><input type="radio" name="chapter1_c6" value="遊びたい"><span>遊びたい</span></label><label><input type="radio" name="chapter1_c6" value="少し休みたい"><span>少し休みたい</span></label><label><input type="radio" name="chapter1_c6" value="あまり"><span>あまり</span></label></div>
+<h2>自動でいっしょに送られる情報</h2><p class="ag-sub" style="text-align:left">名前やメールアドレスなど、あなたが分かるものは入りません</p><div class="ag-auto ah-auto"></div>
+<div class="ah-err ag-err"></div><button class="ag-btn ah-send" type="button">送信して、つづきへ</button><button class="ag-btn sub ah-later" type="button">あとで答える（書いたところは残ります）</button><button class="ag-btn sub ah-copy ag-hidden" type="button">送れないときは：内容をコピー（X の DM などで送ってね）</button></div>
+<div class="ah-form ag-hidden" data-form="chapter2"><h1>第2章のアンケート</h1><p class="ag-sub">短くてもいいので、全部の質問に答えてもらえると助かります</p>
+<h2>1. この章はおもしろかった？</h2>
+<div class="ag-pills"><label><input type="radio" name="chapter2_c1" value="5"><span>5</span></label><label><input type="radio" name="chapter2_c1" value="4"><span>4</span></label><label><input type="radio" name="chapter2_c1" value="3"><span>3</span></label><label><input type="radio" name="chapter2_c1" value="2"><span>2</span></label><label><input type="radio" name="chapter2_c1" value="1"><span>1</span></label></div>
+<div class="ag-scale"><span>5 とてもおもしろい</span><span>1 つまらない</span></div>
+<h2>2. 試合の場面（作戦ボード・8秒で選ぶ）の遊び心地は？</h2>
+<div class="ag-pills"><label><input type="radio" name="chapter2_s1" value="楽しい"><span>楽しい</span></label><label><input type="radio" name="chapter2_s1" value="ふつう"><span>ふつう</span></label><label><input type="radio" name="chapter2_s1" value="めんどう・長い"><span>めんどう・長い</span></label></div>
+<h2>3. 夜のトークは楽しかった？</h2>
+<div class="ag-pills"><label><input type="radio" name="chapter2_s2" value="楽しい"><span>楽しい</span></label><label><input type="radio" name="chapter2_s2" value="ふつう"><span>ふつう</span></label><label><input type="radio" name="chapter2_s2" value="めんどう"><span>めんどう</span></label></div>
+<h2>4. いちばんよかった場面は？</h2>
+<textarea name="chapter2_c2" placeholder="例：○○が△△する場面。なぜよかったかも、ひとことあるとうれしいです"></textarea>
+<h2>5. 退屈だった・長いと感じた場面は？</h2>
+<textarea name="chapter2_c3" placeholder="例：○○の会話が長い、△△の説明がくり返し"></textarea>
+<h2>6. わかりにくかった・引っかかったところは？</h2>
+<textarea name="chapter2_c4" placeholder="話の流れ・人の気持ち・サッカーの場面・操作など"></textarea>
+<h2>7. 誤字・おかしな表示・動きがおかしいところは？</h2>
+<textarea name="chapter2_c5" placeholder="どの場面か（だれのセリフのあたりか）と、何が起きたか"></textarea>
+<h2>8. このまま次の章も遊びたい？</h2>
+<div class="ag-pills"><label><input type="radio" name="chapter2_c6" value="すぐ遊びたい"><span>すぐ遊びたい</span></label><label><input type="radio" name="chapter2_c6" value="遊びたい"><span>遊びたい</span></label><label><input type="radio" name="chapter2_c6" value="少し休みたい"><span>少し休みたい</span></label><label><input type="radio" name="chapter2_c6" value="あまり"><span>あまり</span></label></div>
+<h2>自動でいっしょに送られる情報</h2><p class="ag-sub" style="text-align:left">名前やメールアドレスなど、あなたが分かるものは入りません</p><div class="ag-auto ah-auto"></div>
+<div class="ah-err ag-err"></div><button class="ag-btn ah-send" type="button">送信して、つづきへ</button><button class="ag-btn sub ah-later" type="button">あとで答える（書いたところは残ります）</button><button class="ag-btn sub ah-copy ag-hidden" type="button">送れないときは：内容をコピー（X の DM などで送ってね）</button></div>
+<div class="ah-form ag-hidden" data-form="chapter3"><h1>第3章のアンケート</h1><p class="ag-sub">短くてもいいので、全部の質問に答えてもらえると助かります</p>
+<h2>1. この章はおもしろかった？</h2>
+<div class="ag-pills"><label><input type="radio" name="chapter3_c1" value="5"><span>5</span></label><label><input type="radio" name="chapter3_c1" value="4"><span>4</span></label><label><input type="radio" name="chapter3_c1" value="3"><span>3</span></label><label><input type="radio" name="chapter3_c1" value="2"><span>2</span></label><label><input type="radio" name="chapter3_c1" value="1"><span>1</span></label></div>
+<div class="ag-scale"><span>5 とてもおもしろい</span><span>1 つまらない</span></div>
+<h2>2. 冬の選手権の準決勝は、盛り上がった？</h2>
+<div class="ag-pills"><label><input type="radio" name="chapter3_s1" value="とても"><span>とても</span></label><label><input type="radio" name="chapter3_s1" value="ふつう"><span>ふつう</span></label><label><input type="radio" name="chapter3_s1" value="あまり"><span>あまり</span></label></div>
+<h2>3. 最後の「残るか、移るか」は迷った？</h2>
+<div class="ag-pills"><label><input type="radio" name="chapter3_s2" value="すごく迷った"><span>すごく迷った</span></label><label><input type="radio" name="chapter3_s2" value="少し"><span>少し</span></label><label><input type="radio" name="chapter3_s2" value="迷わなかった"><span>迷わなかった</span></label></div>
+<h2>4. いちばんよかった場面は？</h2>
+<textarea name="chapter3_c2" placeholder="例：○○が△△する場面。なぜよかったかも、ひとことあるとうれしいです"></textarea>
+<h2>5. 退屈だった・長いと感じた場面は？</h2>
+<textarea name="chapter3_c3" placeholder="例：○○の会話が長い、△△の説明がくり返し"></textarea>
+<h2>6. わかりにくかった・引っかかったところは？</h2>
+<textarea name="chapter3_c4" placeholder="話の流れ・人の気持ち・サッカーの場面・操作など"></textarea>
+<h2>7. 誤字・おかしな表示・動きがおかしいところは？</h2>
+<textarea name="chapter3_c5" placeholder="どの場面か（だれのセリフのあたりか）と、何が起きたか"></textarea>
+<h2>8. このまま次の章も遊びたい？</h2>
+<div class="ag-pills"><label><input type="radio" name="chapter3_c6" value="すぐ遊びたい"><span>すぐ遊びたい</span></label><label><input type="radio" name="chapter3_c6" value="遊びたい"><span>遊びたい</span></label><label><input type="radio" name="chapter3_c6" value="少し休みたい"><span>少し休みたい</span></label><label><input type="radio" name="chapter3_c6" value="あまり"><span>あまり</span></label></div>
+<h2>自動でいっしょに送られる情報</h2><p class="ag-sub" style="text-align:left">名前やメールアドレスなど、あなたが分かるものは入りません</p><div class="ag-auto ah-auto"></div>
+<div class="ah-err ag-err"></div><button class="ag-btn ah-send" type="button">送信して、つづきへ</button><button class="ag-btn sub ah-later" type="button">あとで答える（書いたところは残ります）</button><button class="ag-btn sub ah-copy ag-hidden" type="button">送れないときは：内容をコピー（X の DM などで送ってね）</button></div>
+<div class="ah-form ag-hidden" data-form="final"><h1>最後のまとめのアンケート</h1><p class="ag-sub">短くてもいいので、全部の質問に答えてもらえると助かります</p>
+<h2>1. 体験版ぜんぶを通して、おもしろかった？</h2>
+<div class="ag-pills"><label><input type="radio" name="final_f1" value="5"><span>5</span></label><label><input type="radio" name="final_f1" value="4"><span>4</span></label><label><input type="radio" name="final_f1" value="3"><span>3</span></label><label><input type="radio" name="final_f1" value="2"><span>2</span></label><label><input type="radio" name="final_f1" value="1"><span>1</span></label></div>
+<div class="ag-scale"><span>5 とてもおもしろい</span><span>1 つまらない</span></div>
+<h2>2. いちばん好きなキャラは？</h2>
+<select name="final_f2"><option value="">えらんでください</option><option>蓮</option><option>ひなた</option><option>千夏</option><option>紗希</option><option>三好</option><option>鷹野</option><option>大門</option><option>坂口</option><option>神城</option><option>黒田先生</option><option>そのほか</option></select>
+<h2>3. いちばん気になるヒロインは？</h2>
+<div class="ag-pills"><label><input type="radio" name="final_f3" value="ひなた"><span>ひなた</span></label><label><input type="radio" name="final_f3" value="千夏"><span>千夏</span></label><label><input type="radio" name="final_f3" value="紗希"><span>紗希</span></label><label><input type="radio" name="final_f3" value="まだ決められない"><span>まだ決められない</span></label></div>
+<h2>4. 文章は読みやすかった？</h2>
+<div class="ag-pills"><label><input type="radio" name="final_f4" value="読みやすい"><span>読みやすい</span></label><label><input type="radio" name="final_f4" value="ふつう"><span>ふつう</span></label><label><input type="radio" name="final_f4" value="読みにくい"><span>読みにくい</span></label></div>
+<h2>5. 話のテンポは？</h2>
+<div class="ag-pills"><label><input type="radio" name="final_f5" value="ちょうどいい"><span>ちょうどいい</span></label><label><input type="radio" name="final_f5" value="ゆっくりすぎる"><span>ゆっくりすぎる</span></label><label><input type="radio" name="final_f5" value="速すぎる"><span>速すぎる</span></label></div>
+<h2>6. 絵や音で、よかったところ・気になったところは？</h2>
+<textarea name="final_f6"></textarea>
+<h2>7. タイトル画面とロゴの印象は？</h2>
+<div class="ag-pills"><label><input type="radio" name="final_f7" value="とても好き"><span>とても好き</span></label><label><input type="radio" name="final_f7" value="好き"><span>好き</span></label><label><input type="radio" name="final_f7" value="ふつう"><span>ふつう</span></label><label><input type="radio" name="final_f7" value="いまいち"><span>いまいち</span></label></div>
+<h2>タイトル画面とロゴで、気になったところがあれば</h2>
+<textarea name="final_f7b" placeholder="なくても大丈夫です"></textarea>
+<h2>8. いちばん直してほしいところを1つ</h2>
+<textarea name="final_f8"></textarea>
+<h2>9. 第3章のあとの「続きを買う画面」を見て、続きを買いたくなった？</h2>
+<div class="ag-pills"><label><input type="radio" name="final_f9" value="買いたくなった"><span>買いたくなった</span></label><label><input type="radio" name="final_f9" value="少し買いたくなった"><span>少し買いたくなった</span></label><label><input type="radio" name="final_f9" value="ならなかった"><span>ならなかった</span></label><label><input type="radio" name="final_f9" value="その画面まで行っていない"><span>その画面まで行っていない</span></label></div>
+<h2>10. 続きが 1,500円 だったら？</h2>
+<div class="ag-pills"><label><input type="radio" name="final_f10" value="安い"><span>安い</span></label><label><input type="radio" name="final_f10" value="ちょうどいい"><span>ちょうどいい</span></label><label><input type="radio" name="final_f10" value="少し高い"><span>少し高い</span></label><label><input type="radio" name="final_f10" value="高い"><span>高い</span></label></div>
+<h2>11. いくらなら、続きを買う？</h2>
+<div class="ag-pills"><label><input type="radio" name="final_f11" value="500円"><span>500円</span></label><label><input type="radio" name="final_f11" value="980円"><span>980円</span></label><label><input type="radio" name="final_f11" value="1,500円"><span>1,500円</span></label><label><input type="radio" name="final_f11" value="2,000円"><span>2,000円</span></label><label><input type="radio" name="final_f11" value="買わない"><span>買わない</span></label></div>
+<h2>12. 友だちにすすめたい？</h2>
+<div class="ag-pills"><label><input type="radio" name="final_f12" value="すすめたい"><span>すすめたい</span></label><label><input type="radio" name="final_f12" value="たぶん"><span>たぶん</span></label><label><input type="radio" name="final_f12" value="すすめない"><span>すすめない</span></label></div>
+<h2>13. サッカーはどのくらい好き？</h2>
+<div class="ag-pills"><label><input type="radio" name="final_f13" value="自分でやっていた・やっている"><span>自分でやっていた・やっている</span></label><label><input type="radio" name="final_f13" value="観るのが好き"><span>観るのが好き</span></label><label><input type="radio" name="final_f13" value="少し"><span>少し</span></label><label><input type="radio" name="final_f13" value="あまり"><span>あまり</span></label></div>
+<h2>14. ふだん遊ぶゲームは？（いくつでも）</h2>
+<div class="ag-pills multi"><label><input type="checkbox" name="final_f14" value="ノベル・ADV"><span>ノベル・ADV</span></label><label><input type="checkbox" name="final_f14" value="恋愛ゲーム"><span>恋愛ゲーム</span></label><label><input type="checkbox" name="final_f14" value="サッカーのゲーム（イーフトなど）"><span>サッカーのゲーム（イーフトなど）</span></label><label><input type="checkbox" name="final_f14" value="ほかのスポーツのゲーム"><span>ほかのスポーツのゲーム</span></label><label><input type="checkbox" name="final_f14" value="スマホの RPG など"><span>スマホの RPG など</span></label><label><input type="checkbox" name="final_f14" value="ほとんど遊ばない"><span>ほとんど遊ばない</span></label></div>
+<h2>15. このゲームを、どこで知った？</h2>
+<div class="ag-pills"><label><input type="radio" name="final_f15" value="X"><span>X</span></label><label><input type="radio" name="final_f15" value="YouTube"><span>YouTube</span></label><label><input type="radio" name="final_f15" value="知り合いから"><span>知り合いから</span></label><label><input type="radio" name="final_f15" value="そのほか"><span>そのほか</span></label></div>
+<h2>16. 発売前のテスト（Android は Google Play のアプリ、iPhone は TestFlight）にも参加できる？</h2>
+<div class="ag-pills"><label><input type="radio" name="final_f16" value="参加できる"><span>参加できる</span></label><label><input type="radio" name="final_f16" value="たぶんできる"><span>たぶんできる</span></label><label><input type="radio" name="final_f16" value="むずかしい"><span>むずかしい</span></label></div>
+<h2>17. ほかに、なんでも（よかったところも、ぜひ）</h2>
+<textarea name="final_f17"></textarea>
+<h2>自動でいっしょに送られる情報</h2><p class="ag-sub" style="text-align:left">名前やメールアドレスなど、あなたが分かるものは入りません</p><div class="ag-auto ah-auto"></div>
+<div class="ah-err ag-err"></div><button class="ag-btn ah-send" type="button">送信する</button><button class="ag-btn sub ah-later" type="button">あとで答える（書いたところは残ります）</button><button class="ag-btn sub ah-copy ag-hidden" type="button">送れないときは：内容をコピー（X の DM などで送ってね）</button></div>
+    <div id="ahThanks" class="ag-hidden">
+      <h1>ありがとうございました！</h1>
+      <p class="ag-sub" id="ahThanksMsg"></p>
+      <button id="ahThanksBack" class="ag-btn" type="button">ゲームにもどる</button>
+      <button id="ahThanksList" class="ag-btn sub" type="button">アンケートの一覧へ</button>
+    </div>
+  </div></div>
+
+  <script>
+  (function () {
+    var HASHES = {"aa6c157dbc9cd790e81eda53c2dd0fac1a0082ed65d8ea7acddcd7decdd4d122": "T0", "476237468293cbd733ed20b44a9d455037f40e93e3571c96b26536c1eef2b242": "T11", "7466d295bdff604d78be952410ec595e80db3070693dc5336111a8a203399301": "T12", "0a6a63c0e0d761bb9317c28211dd88e2d8f1f59202b6d94a53c92405311c7f71": "T13", "6dbd322c7bd7bb1f55502734c02abca980ca3d55ebd65617272ff40b47342ad0": "T14", "39702e9724a47ea35647f4c37d4195f37e6c464f39eb9ead6ba50e034cedd94e": "T15", "ba013e2045eb49ebd9325fa646f27bd1f8475edf993cdce1a023fa8c7e444317": "T16", "0664cbf7244e16bfccebf7a6d64f81680598152c9003da92c87e8d21905ef3ad": "T17", "b83fc50afd11c8c4a1bbb842bdacec39381568a675f512423a0b8976a46c029e": "T18", "fbbfa8a21aeeebc1be39f9945cce180f02db683de4cc186fe446faaf19ff1bbe": "T19", "5cd0cc0bc6d596955225be13737cff54e88906b52830bcfbf0f9c6ec13436dee": "T20", "f63ffd0cb2ca7d27cc7b06d1e17d060b9fc89be5f9bd234ac8c70fe4eefd2934": "T21", "4bfbb3566f533aaba854e32932c0508b87b894711315165467b733188507f532": "T22", "9aa372ca3be70e33652226716e202e4992f001673684232accb93874e903d04c": "T23", "81eddb0134d49b7f51d8ea5ccfb7c83633ce5314181354a7c30403979af43220": "T24", "e7b2c164c04aa08912fbb24d5dd2a0c93f4f08e6998fbc4c51ead40fc0c9ef9f": "T25", "7ec1a0a07a8b00f3499c7c3de75b2997a5314bd22f0fabe4a28e8c84c4c3d25a": "T26", "30067744b43da6cae22ea1c5b6e7edf5d41e0515b3989a5e0ad1102f46343470": "T27", "fb653ecbae0490bf03d30cb84869947b19ce7b7520d7f0845341a446fbf43fdd": "T28", "478c1d0307ff306211c5b885e6ee5565cb161d7cab2fa7a4c316ca4dff49ee3a": "T29", "187a10420b1bd87f56cda24598b4525db4495e11b0fe0763914d1961a8c00dbb": "T30"};
+    var LAST = new Date('2027-01-10T23:59:59+09:00').getTime();
+    var KEY = '8d04e3ef-110c-47fe-b9fd-363917fec5fa';
+    var LS = {
+      get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+      set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+      del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
+    };
+    var $ = function (id) { return document.getElementById(id); };
+    var tester = '';
+
+    // ゲーム（Ren'Py）にキー入力やタップが届かないようにする（入力欄で文字が打てるように）
+    ['anireGate', 'anireSurvey'].forEach(function (id) {
+      ['keydown', 'keyup', 'keypress', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'wheel', 'click'].forEach(function (ev) {
+        $(id).addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true });
+      });
+    });
+
+    // 別の画面（ほかのアプリやタブ）から戻ってきたとき、音が止まったままにならないようにする。
+    //   ブラウザは裏に回ったページの音（AudioContext）を止める。Ren'Py は最初の1回しか再開しないので、
+    //   ページが見えたとき・画面に触れたときに、止まっていたら毎回再開する
+    function resumeAudio() {
+      try {
+        // Ren'Py の Web 版の音は renpyAudio.context（BGM・効果音・声）。念のため SDL2 の音も見る
+        [window.renpyAudio && window.renpyAudio.context,
+         window.Module && window.Module.SDL2 && window.Module.SDL2.audioContext].forEach(function (c) {
+          if (c && c.state !== 'running' && c.state !== 'closed') { c.resume(); }
+        });
+      } catch (e) {}
+    }
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) resumeAudio(); });
+    window.addEventListener('pageshow', resumeAudio);
+    window.addEventListener('focus', resumeAudio);
+    ['touchstart', 'touchend', 'pointerdown', 'mousedown', 'keydown'].forEach(function (ev) {
+      document.addEventListener(ev, resumeAudio, true);
+    });
+
+    function norm(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+    async function check(c) {
+      c = norm(c);
+      if (c.length !== 8 || !(window.crypto && crypto.subtle)) return '';
+      var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('anire:' + c));
+      var hex = Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+      return HASHES[hex] || '';
+    }
+
+    function boot() {
+      $('anireGate').classList.add('ag-hidden');
+      var srcs = ['renpy-pre.js', 'renpy.js'];
+      (function next(i) {
+        if (i >= srcs.length) return;
+        var sc = document.createElement('script');
+        sc.src = srcs[i];
+        sc.onload = function () { next(i + 1); };
+        document.body.appendChild(sc);
+      })(0);
+    }
+
+    async function tryCode(c, remember) {
+      var t = await check(c);
+      if (!t) return false;
+      tester = t;
+      if (remember) LS.set('anire_code', norm(c));
+      // アドレスにコードを残す（iPhone で「ホーム画面に追加」すると、そのときのアドレスで開くため。
+      //   ホーム画面から開いたときは Safari とは別の保存場所になるので、アドレスにコードがないと、また聞かれてしまう）
+      try {
+        var n = norm(c), u = new URL(location.href);
+        u.searchParams.set('c', n.slice(0, 4) + '-' + n.slice(4));
+        history.replaceState(null, '', u.pathname + u.search + u.hash);
+      } catch (e) {}
+      boot();
+      return true;
+    }
+
+    async function start() {
+      if (Date.now() > LAST) {
+        $('agGateForm').classList.add('ag-hidden');
+        $('agGateOver').classList.remove('ag-hidden');
+        return;
+      }
+      var url = new URL(location.href);
+      var fromUrl = url.searchParams.get('c');
+      if (fromUrl) {
+        if (await tryCode(fromUrl, true)) return;
+        url.searchParams.delete('c');
+        history.replaceState(null, '', url.pathname + url.search + url.hash);
+      }
+      var saved = LS.get('anire_code');
+      if (saved && await tryCode(saved, false)) return;
+      $('agCode').focus();
+    }
+
+    async function onGate() {
+      $('agGateBtn').disabled = true;
+      var ok = await tryCode($('agCode').value, true);
+      if (!ok) $('agGateErr').textContent = 'コードがちがうみたいです。もう一度たしかめてください';
+      $('agGateBtn').disabled = false;
+    }
+    $('agGateBtn').addEventListener('click', onGate);
+    $('agCode').addEventListener('keydown', function (e) { if (e.key === 'Enter') onGate(); });
+
+    // ---- アンケート（12/21〜：章ごと＋最後のまとめ） ----
+    var LABELS = {"prologue": [["prologue_c1", "1.この章はおもしろかった？"], ["prologue_s1", "2.主人公の蓮に、気持ちを寄せられた？"], ["prologue_s2", "3.はじめの操作や画面で、迷ったところは？"], ["prologue_c2", "4.いちばんよかった場面は？"], ["prologue_c3", "5.退屈だった・長いと感じた場面は？"], ["prologue_c4", "6.わかりにくかった・引っかかったところは？"], ["prologue_c5", "7.誤字・おかしな表示・動きがおかしいところは？"], ["prologue_c6", "8.このまま次の章も遊びたい？"]], "chapter1": [["chapter1_c1", "1.この章はおもしろかった？"], ["chapter1_s1", "2.サッカー部が動きだすまでの話に、引きこまれた？"], ["chapter1_s2", "3.練習メニューと自由行動の選び方はわかった？"], ["chapter1_c2", "4.いちばんよかった場面は？"], ["chapter1_c3", "5.退屈だった・長いと感じた場面は？"], ["chapter1_c4", "6.わかりにくかった・引っかかったところは？"], ["chapter1_c5", "7.誤字・おかしな表示・動きがおかしいところは？"], ["chapter1_c6", "8.このまま次の章も遊びたい？"]], "chapter2": [["chapter2_c1", "1.この章はおもしろかった？"], ["chapter2_s1", "2.試合の場面（作戦ボード・8秒で選ぶ）の遊び心地は？"], ["chapter2_s2", "3.夜のトークは楽しかった？"], ["chapter2_c2", "4.いちばんよかった場面は？"], ["chapter2_c3", "5.退屈だった・長いと感じた場面は？"], ["chapter2_c4", "6.わかりにくかった・引っかかったところは？"], ["chapter2_c5", "7.誤字・おかしな表示・動きがおかしいところは？"], ["chapter2_c6", "8.このまま次の章も遊びたい？"]], "chapter3": [["chapter3_c1", "1.この章はおもしろかった？"], ["chapter3_s1", "2.冬の選手権の準決勝は、盛り上がった？"], ["chapter3_s2", "3.最後の「残るか、移るか」は迷った？"], ["chapter3_c2", "4.いちばんよかった場面は？"], ["chapter3_c3", "5.退屈だった・長いと感じた場面は？"], ["chapter3_c4", "6.わかりにくかった・引っかかったところは？"], ["chapter3_c5", "7.誤字・おかしな表示・動きがおかしいところは？"], ["chapter3_c6", "8.このまま次の章も遊びたい？"]], "final": [["final_f1", "1.体験版ぜんぶを通して、おもしろかった？"], ["final_f2", "2.いちばん好きなキャラは？"], ["final_f3", "3.いちばん気になるヒロインは？"], ["final_f4", "4.文章は読みやすかった？"], ["final_f5", "5.話のテンポは？"], ["final_f6", "6.絵や音で、よかったところ・気になったところは？"], ["final_f7", "7.タイトル画面とロゴの印象は？"], ["final_f7b", "タイトル画面とロゴで、気になったところがあれば"], ["final_f8", "8.いちばん直してほしいところを1つ"], ["final_f9", "9.第3章のあとの「続きを買う画面」を見て、続きを買いたくなった？"], ["final_f10", "10.続きが 1,500円 だったら？"], ["final_f11", "11.いくらなら、続きを買う？"], ["final_f12", "12.友だちにすすめたい？"], ["final_f13", "13.サッカーはどのくらい好き？"], ["final_f14", "14.ふだん遊ぶゲームは？（いくつでも）"], ["final_f15", "15.このゲームを、どこで知った？"], ["final_f16", "16.発売前のテスト（Android は Google Play のアプリ、iPhone は TestFlight）にも参加できる？"], ["final_f17", "17.ほかに、なんでも（よかったところも、ぜひ）"]]};
+    var TITLES = {"prologue": "プロローグ", "chapter1": "第1章", "chapter2": "第2章", "chapter3": "第3章", "final": "最後のまとめ"};
+    var ORDER = ['prologue', 'chapter1', 'chapter2', 'chapter3', 'final'];
+    var info = {};
+    var openedAt = 0;
+    var CH = { prologue: 'プロローグ', chapter1: '第1章', chapter2: '第2章', chapter3: '第3章', trial_end: '最後まで' };
+
+    // ページを開いた記録（はじめて開いた日時・最後・回数・読み込み直し）
+    (function () {
+      var now = Date.now();
+      if (!LS.get('anire2_first')) LS.set('anire2_first', String(now));
+      LS.set('anire2_opens', String((+LS.get('anire2_opens') || 0) + 1));
+      try {
+        var nv = performance.getEntriesByType('navigation')[0];
+        if (nv && nv.type === 'reload') LS.set('anire2_reloads', String((+LS.get('anire2_reloads') || 0) + 1));
+      } catch (e) {}
+      LS.set('anire2_last', String(now));
+    })();
+    function stamp(t) {
+      if (!t) return '（記録なし）';
+      var d = new Date(+t);
+      var p = function (n) { return ('0' + n).slice(-2); };
+      return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    }
+    function fmt(sec) {
+      var m = Math.floor(sec / 60);
+      if (m < 1) return '1分未満';
+      return m < 60 ? m + '分' : Math.floor(m / 60) + '時間' + (m % 60) + '分';
+    }
+    function device() {
+      var u = navigator.userAgent;
+      if (/iPhone/.test(u)) return 'iPhone';
+      if (/iPad|Macintosh/.test(u) && navigator.maxTouchPoints > 1) return 'iPad';
+      if (/Android/.test(u)) return /Mobile/.test(u) ? 'Androidスマホ' : 'Androidタブレット';
+      if (/Mac/.test(u)) return 'Mac';
+      if (/Windows/.test(u)) return 'Windows';
+      return 'そのほか';
+    }
+    function osver() {
+      var u = navigator.userAgent, m;
+      if ((m = u.match(/OS (\d+)_(\d+)/)) && /iPhone|iPad/.test(u)) return 'iOS ' + m[1] + '.' + m[2];
+      if ((m = u.match(/Version\/(\d+\.\d+)/)) && device() === 'iPad') return 'iPadOS ' + m[1];
+      if ((m = u.match(/Android (\d+(\.\d+)?)/))) return 'Android ' + m[1];
+      if ((m = u.match(/Windows NT (\d+\.\d+)/))) return 'Windows NT ' + m[1];
+      if ((m = u.match(/Mac OS X (\d+[._]\d+)/))) return 'macOS ' + m[1].replace('_', '.');
+      return '';
+    }
+    function browser() {
+      var u = navigator.userAgent, m;
+      if ((m = u.match(/Edg\/(\d+)/))) return 'Edge ' + m[1];
+      if ((m = u.match(/CriOS\/(\d+)/))) return 'Chrome（iOS）' + m[1];
+      if ((m = u.match(/FxiOS\/(\d+)/))) return 'Firefox（iOS）' + m[1];
+      if ((m = u.match(/SamsungBrowser\/(\d+)/))) return 'Samsung Internet ' + m[1];
+      if ((m = u.match(/Chrome\/(\d+)/))) return 'Chrome ' + m[1];
+      if ((m = u.match(/Firefox\/(\d+)/))) return 'Firefox ' + m[1];
+      if ((m = u.match(/Version\/(\d+(\.\d+)?).*Safari/))) return 'Safari ' + m[1];
+      if (/Line\//.test(u)) return 'LINE の中のブラウザ';
+      return 'そのほか';
+    }
+    function autoFields() {
+      var d = info || {}, f = {};
+      f['テスター'] = tester || '（不明）';
+      var r = d.reached || '';
+      f['進んだところ'] = r === 'trial_end' ? '最後まで' : (CH[r] ? CH[r] + 'のとちゅう' : '（記録なし）');
+      var tt = d.times || [], total = 0;
+      f['遊んだ時間'] = tt.length ? tt.map(function (t) { total += t[1]; return t[0] + ' ' + fmt(t[1]) + (t[2] ? '' : '（とちゅう）'); }).join(' / ') + ' / 合計 ' + fmt(total) : '（記録なし）';
+      var h = d.heart || {};
+      f['ヒロインの気持ち'] = Object.keys(h).filter(function (k) { return k !== 'あげは'; }).map(function (k) {
+        var v = h[k] || {};
+        return k + '：ときめき' + (v['ときめき'] || 0) + '・信頼' + (v['信頼'] || 0) + '・さみしさ' + (v['さみしさ'] || 0);
+      }).join(' / ') || '（記録なし）';
+      var b = d.belief || {};
+      f['選んだ傾向'] = Object.keys(b).map(function (k) { return k + ' ' + b[k]; }).join(' / ') || '（記録なし）';
+      var x = d.extra || {};
+      Object.keys(x).forEach(function (k) { f[k] = String(x[k]); });
+      f['バージョン'] = d.version || '';
+      var sa = window.matchMedia && matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+      f['端末'] = device() + ' / ' + (osver() || '?') + ' / ' + browser() + (sa ? ' / ホーム画面から' : ' / ブラウザから');
+      f['画面'] = screen.width + '×' + screen.height + '（表示 ' + innerWidth + '×' + innerHeight + '・' + (innerWidth > innerHeight ? '横' : '縦') + '・倍率 ' + (window.devicePixelRatio || 1) + '）';
+      f['ページ'] = 'はじめて ' + stamp(LS.get('anire2_first')) + ' / 最後 ' + stamp(LS.get('anire2_last')) + ' / 開いた回数 ' + (LS.get('anire2_opens') || 0) + ' / 読み込み直し ' + (LS.get('anire2_reloads') || 0);
+      f['言語'] = navigator.language || '';
+      if (openedAt) f['書くのにかかった時間'] = fmt((Date.now() - openedAt) / 1000);
+      return f;
+    }
+
+    function formEl(id) { return document.querySelector('.ah-form[data-form="' + id + '"]'); }
+    function answers(id) {
+      var form = formEl(id), out = {};
+      LABELS[id].forEach(function (p) {
+        var q = p[0];
+        var boxes = form.querySelectorAll('input[type=checkbox][name=' + q + ']');
+        if (boxes.length) {
+          out[q] = Array.prototype.filter.call(boxes, function (b) { return b.checked; }).map(function (b) { return b.value; }).join('、');
+          return;
+        }
+        var el = form.querySelector('[name=' + q + ']:checked') || form.querySelector('select[name=' + q + '], textarea[name=' + q + ']');
+        out[q] = el && el.type !== 'radio' ? el.value.trim() : (el ? el.value : '');
+      });
+      return out;
+    }
+    function saveDraft(id) { LS.set('anire2_draft_' + id, JSON.stringify(answers(id))); }
+    function loadDraft(id) {
+      var d; try { d = JSON.parse(LS.get('anire2_draft_' + id) || '{}'); } catch (e) { d = {}; }
+      var form = formEl(id);
+      Object.keys(d).forEach(function (q) {
+        var boxes = form.querySelectorAll('input[type=checkbox][name=' + q + ']');
+        if (boxes.length) {
+          var vs = String(d[q] || '').split('、');
+          Array.prototype.forEach.call(boxes, function (b) { b.checked = vs.indexOf(b.value) >= 0; });
+          return;
+        }
+        var radio = form.querySelector('[name=' + q + '][value="' + String(d[q]).replace(/"/g, '') + '"]');
+        if (radio && radio.type === 'radio') { radio.checked = true; return; }
+        var el = form.querySelector('select[name=' + q + '], textarea[name=' + q + ']');
+        if (el) el.value = d[q];
+      });
+    }
+    function sentAt(id) { return id === 'final' ? LS.get('anire_survey2_sent') : LS.get('anire2_sent_' + id); }
+    function hasDraft(id) {
+      var d; try { d = JSON.parse(LS.get('anire2_draft_' + id) || '{}'); } catch (e) { d = {}; }
+      return Object.keys(d).some(function (k) { return d[k]; });
+    }
+    function kind(id) { return id === 'final' ? '最後のまとめのアンケート' : TITLES[id] + 'のアンケート'; }
+
+    function show(which) {
+      $('ahList').classList.toggle('ag-hidden', which !== 'list');
+      $('ahThanks').classList.toggle('ag-hidden', which !== 'thanks');
+      document.querySelectorAll('.ah-form').forEach(function (f) { f.classList.toggle('ag-hidden', f.getAttribute('data-form') !== which); });
+      $('anireSurvey').classList.remove('ag-hidden');
+      $('anireSurvey').querySelector('.ag-card').scrollTop = 0;
+    }
+    function drawList() {
+      $('ahRows').innerHTML = ORDER.map(function (id) {
+        var st = sentAt(id) ? '<span class="st done">送信ずみ</span>' : (hasDraft(id) ? '<span class="st">書きかけ</span>' : '<span class="st">まだ</span>');
+        return '<div class="ah-row"><div><b>' + kind(id) + '</b><br>' + st + '</div>' +
+          '<button type="button" data-open="' + id + '">' + (sentAt(id) ? '書きなおす' : '書く') + '</button></div>';
+      }).join('');
+      $('ahRows').querySelectorAll('button[data-open]').forEach(function (b) {
+        b.addEventListener('click', function () { openForm(b.getAttribute('data-open')); });
+      });
+    }
+    function openForm(id) {
+      loadDraft(id);
+      openedAt = Date.now();
+      var form = formEl(id);
+      form.querySelector('.ah-err').textContent = '';
+      form.querySelector('.ah-copy').classList.add('ag-hidden');
+      var f = autoFields();
+      form.querySelector('.ah-auto').textContent = Object.keys(f).map(function (k) { return k + '：' + f[k]; }).join('\n');
+      show(id);
+    }
+    function closeHub() {
+      $('anireSurvey').classList.add('ag-hidden');
+      var c = document.getElementById('canvas'); if (c) c.focus();
+    }
+    $('ahHubClose').addEventListener('click', closeHub);
+    $('ahThanksBack').addEventListener('click', closeHub);
+    $('ahThanksList').addEventListener('click', function () { drawList(); show('list'); });
+
+    function asText(id, a, f) {
+      var lines = ['【アンイレ テスト】' + f['テスター'] + ' ' + kind(id)];
+      LABELS[id].forEach(function (p) { lines.push(p[1] + '：' + (a[p[0]] || '')); });
+      Object.keys(f).forEach(function (k) { lines.push(k + '：' + f[k]); });
+      return lines.join('\n');
+    }
+    document.querySelectorAll('.ah-form').forEach(function (form) {
+      var id = form.getAttribute('data-form');
+      form.addEventListener('input', function () { saveDraft(id); });
+      form.addEventListener('change', function () { saveDraft(id); });
+      form.querySelector('.ah-later').addEventListener('click', function () { saveDraft(id); closeHub(); });
+      form.querySelector('.ah-copy').addEventListener('click', async function () {
+        try { await navigator.clipboard.writeText(asText(id, answers(id), autoFields())); form.querySelector('.ah-err').textContent = 'コピーしました。X の DM などに貼って送ってください'; }
+        catch (e) { form.querySelector('.ah-err').textContent = 'コピーできませんでした。お手数ですが、画面を撮って送ってください'; }
+      });
+      var btn = form.querySelector('.ah-send');
+      btn.addEventListener('click', async function () {
+        var a = answers(id), f = autoFields(), err = form.querySelector('.ah-err');
+        if (!Object.keys(a).some(function (q) { return a[q]; })) { err.textContent = 'どれか1つでも答えてもらえるとうれしいです'; return; }
+        var label = btn.textContent;
+        btn.disabled = true; btn.textContent = '送信中…'; err.textContent = '';
+        var body = { access_key: KEY, subject: '【アンイレ】' + f['テスター'] + ' ' + kind(id) + '（' + f['進んだところ'] + '）' + (sentAt(id) ? '（書きなおし）' : ''), from_name: 'アンイレ テストページ' };
+        body['アンケートの種類'] = kind(id) + (sentAt(id) ? '（書きなおし）' : '');
+        LABELS[id].forEach(function (p) { body[p[1]] = a[p[0]] || '（空欄）'; });
+        Object.keys(f).forEach(function (k) { body['〔自動〕' + k] = f[k]; });
+        try {
+          var r = await fetch('https://api.web3forms.com/submit', {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(body)
+          });
+          var j = await r.json().catch(function () { return {}; });
+          if (!r.ok || !j.success) throw new Error(j.message || String(r.status));
+          LS.set(id === 'final' ? 'anire_survey2_sent' : 'anire2_sent_' + id, String(Date.now()));
+          $('ahThanksMsg').textContent = id === 'final'
+            ? '最後のまとめのアンケートを受け取りました。最後まで遊んでくださって、本当にありがとうございました。'
+            : TITLES[id] + 'のアンケートを受け取りました。このまま、つづきを楽しんでください。';
+          show('thanks');
+        } catch (e) {
+          err.textContent = '送れませんでした。電波のよいところで、もう一度押してみてください（' + e.message + '）';
+          form.querySelector('.ah-copy').classList.remove('ag-hidden');
+        }
+        btn.disabled = false; btn.textContent = label;
+      });
+    });
+
+    // ゲームから：章が終わったとき（testplay.rpy の chapter_done_notify）。まだ送っていなければ、その章のアンケートを出す
+    window.anireChapterDone = function (d) {
+      info = d || {};
+      var id = info.chapter;
+      if (!formEl(id) || sentAt(id)) return;
+      openForm(id);
+    };
+    // ゲームから：タイトル・メニューの「アンケート」と、体験版の最後の「アンケートに答える」
+    window.anireSurvey = function (d) {
+      info = d || {};
+      if (info.final && !sentAt('final')) { openForm('final'); return; }
+      drawList(); show('list');
+    };
+
+    start();
+  })();
+  </script>
+  <!-- /anire-testgate:body -->
+</body>
+
+</html>
