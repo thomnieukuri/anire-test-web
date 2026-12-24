@@ -322,6 +322,27 @@
 } catch (e) {} })();
 </script>
 <script>
+/* v0.44.93：遊んでいるとちゅうで画面が落ちたか（スマホがメモリ不足でページを消したか）を数える。
+   画面を見ているあいだ、5秒ごとに「開いている」と書く。ふつうに閉じる・別の画面に行くときは「閉じた」と書くので、
+   次に開いたときに「開いている」のままなら、とちゅうで落ちた。回数・時刻・ゲームの中の日付を anire_crash に残し、アンケートに付ける */
+(function () { try {
+  var P = location.pathname, K = "anire_hb" + P, C = "anire_crash" + P;
+  var o = JSON.parse(localStorage.getItem(K) || "null");
+  if (o && o.on) {
+    var c = JSON.parse(localStorage.getItem(C) || "null") || { n: 0, at: [] };
+    c.n++; c.at = c.at.concat([[o.t, o.p, o.m]]).slice(-5);
+    localStorage.setItem(C, JSON.stringify(c));
+  }
+  var t0 = Date.now();
+  var w = function (on) { try { localStorage.setItem(K, JSON.stringify({ on: on, t: Date.now(), p: window.anirePlace || "", m: Math.round((Date.now() - t0) / 60000) })); } catch (e) {} };
+  w(0);
+  setInterval(function () { if (!document.hidden && window.anirePlace !== undefined) { w(1); } }, 5000);
+  window.addEventListener("pagehide", function () { w(0); });
+  window.addEventListener("beforeunload", function () { w(0); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) { w(0); } });
+} catch (e) {} })();
+</script>
+<script>
 /* v0.40.1：起動したときに、ゲームのメモリ（WebAssembly）を一度だけ広げておく（tools/web_mobile.py の説明を見る） */
 window.Module = window.Module || {};
 Module.preRun = Module.preRun || [];
@@ -792,6 +813,9 @@ Module.preRun.push(function () {
       f['端末'] = device() + ' / ' + (osver() || '?') + ' / ' + browser() + (sa ? ' / ホーム画面から' : ' / ブラウザから');
       f['画面'] = screen.width + '×' + screen.height + '（表示 ' + innerWidth + '×' + innerHeight + '・' + (innerWidth > innerHeight ? '横' : '縦') + '・倍率 ' + (window.devicePixelRatio || 1) + '）';
       f['ページ'] = 'はじめて ' + stamp(LS.get('anire2_first')) + ' / 最後 ' + stamp(LS.get('anire2_last')) + ' / 開いた回数 ' + (LS.get('anire2_opens') || 0) + ' / 読み込み直し ' + (LS.get('anire2_reloads') || 0);
+      var cr = null;
+      try { cr = JSON.parse(LS.get('anire_crash' + location.pathname) || 'null'); } catch (e) {}
+      f['とちゅうで落ちた'] = cr ? cr.n + '回（' + cr.at.map(function (a) { return stamp(a[0]) + ' ' + (a[1] || '?') + '・開いて' + a[2] + '分'; }).join(' / ') + '）' : 'なし';
       f['言語'] = navigator.language || '';
       if (openedAt) f['書くのにかかった時間'] = fmt((Date.now() - openedAt) / 1000);
       return f;
