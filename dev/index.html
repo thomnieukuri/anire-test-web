@@ -230,6 +230,7 @@
 
 
 
+
 <!-- anire-pregrow -->
 <script>
 /* v0.44.90：1コマごとの待ち時間をなくす（作者 12/23「画面内の動くもののFPSが低い」）。
@@ -288,7 +289,7 @@
   var o = JSON.parse(localStorage.getItem(K) || "null");
   if (o && o.on) {
     var c = JSON.parse(localStorage.getItem(C) || "null") || { n: 0, at: [] };
-    c.n++; c.at = c.at.concat([[o.t, o.p, o.m]]).slice(-5);
+    c.n++; c.at = c.at.concat([[o.t, o.p, o.m, Math.round((Date.now() - o.t) / 1000)]]).slice(-5);   // 4つめ（v0.44.98）：何秒後に開き直したか。すぐ（1分以内）なら本当に落ちて読み込み直しになった、長くあいていれば、アプリを閉じただけかもしれない
     localStorage.setItem(C, JSON.stringify(c));
   }
   var t0 = Date.now();
@@ -431,7 +432,6 @@ Module.preRun.push(function () {
     var r = await fetch("pack.json?t=" + Date.now(), { cache: "no-store" });
     if (!r.ok) { return; }
     J = await r.json();
-    try { navigator.storage.estimate().then(function (q) { S.room = Math.round(q.usage / 1e6) + "/" + Math.round(q.quota / 1e6) + "MB"; }).catch(function () {}); } catch (e) {}
     DB = await openDB();
     var have = {}, G = J.groups, need = [], got = 0, all = 0;
     if (DB) { try { (await tx("readonly", function (o) { return o.getAllKeys(); }) || []).forEach(function (k) { have[k] = 1; }); } catch (e) { DB = null; } }
@@ -460,6 +460,8 @@ Module.preRun.push(function () {
       try { b = await tx("readonly", function (o) { return o.get(G[i][0]); }); if (b) { b = toBlob(b); } } catch (e) { S.err = "get " + why(e); }
       if (!b || b.size !== G[i][1]) { DB = null; await one(i); } else { blobs[i] = b; }
     }
+    /* 保存場所の使った量は、パックを入れたあとに測る（v0.44.98。前は入れる前に測っていて、0MB と出た） */
+    try { navigator.storage.estimate().then(function (q) { S.room = Math.round(q.usage / 1e6) + "/" + Math.round(q.quota / 1e6) + "MB"; }).catch(function () {}); } catch (e) {}
     /* この端末で「その場で読む」ができるか、1枚で確かめる。できないときは、いままでどおりメモリに広げる */
     var f = J.files[0], ok = false;
     try { var a = load(f[1], f[2], f[3]); ok = !!a && S.fail === 0; } catch (e) { S.err = String(e); }
@@ -864,6 +866,7 @@ Module.preRun.push(function () {
   })();
   </script>
   <!-- /anire-testgate:body -->
+
 
 
 

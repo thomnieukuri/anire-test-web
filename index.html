@@ -330,7 +330,7 @@
   var o = JSON.parse(localStorage.getItem(K) || "null");
   if (o && o.on) {
     var c = JSON.parse(localStorage.getItem(C) || "null") || { n: 0, at: [] };
-    c.n++; c.at = c.at.concat([[o.t, o.p, o.m]]).slice(-5);
+    c.n++; c.at = c.at.concat([[o.t, o.p, o.m, Math.round((Date.now() - o.t) / 1000)]]).slice(-5);   // 4つめ（v0.44.98）：何秒後に開き直したか。すぐ（1分以内）なら本当に落ちて読み込み直しになった、長くあいていれば、アプリを閉じただけかもしれない
     localStorage.setItem(C, JSON.stringify(c));
   }
   var t0 = Date.now();
@@ -473,7 +473,6 @@ Module.preRun.push(function () {
     var r = await fetch("pack.json?t=" + Date.now(), { cache: "no-store" });
     if (!r.ok) { return; }
     J = await r.json();
-    try { navigator.storage.estimate().then(function (q) { S.room = Math.round(q.usage / 1e6) + "/" + Math.round(q.quota / 1e6) + "MB"; }).catch(function () {}); } catch (e) {}
     DB = await openDB();
     var have = {}, G = J.groups, need = [], got = 0, all = 0;
     if (DB) { try { (await tx("readonly", function (o) { return o.getAllKeys(); }) || []).forEach(function (k) { have[k] = 1; }); } catch (e) { DB = null; } }
@@ -502,6 +501,8 @@ Module.preRun.push(function () {
       try { b = await tx("readonly", function (o) { return o.get(G[i][0]); }); if (b) { b = toBlob(b); } } catch (e) { S.err = "get " + why(e); }
       if (!b || b.size !== G[i][1]) { DB = null; await one(i); } else { blobs[i] = b; }
     }
+    /* 保存場所の使った量は、パックを入れたあとに測る（v0.44.98。前は入れる前に測っていて、0MB と出た） */
+    try { navigator.storage.estimate().then(function (q) { S.room = Math.round(q.usage / 1e6) + "/" + Math.round(q.quota / 1e6) + "MB"; }).catch(function () {}); } catch (e) {}
     /* この端末で「その場で読む」ができるか、1枚で確かめる。できないときは、いままでどおりメモリに広げる */
     var f = J.files[0], ok = false;
     try { var a = load(f[1], f[2], f[3]); ok = !!a && S.fail === 0; } catch (e) { S.err = String(e); }
@@ -700,7 +701,7 @@ Module.preRun.push(function () {
 <div class="ag-scale"><span>5 とてもおもしろい</span><span>1 つまらない</span></div>
 <h2>2. サッカー部が動きだすまでの話に、引きこまれた？</h2>
 <div class="ag-pills"><label><input type="radio" name="chapter1_s1" value="引きこまれた"><span>引きこまれた</span></label><label><input type="radio" name="chapter1_s1" value="ふつう"><span>ふつう</span></label><label><input type="radio" name="chapter1_s1" value="長く感じた"><span>長く感じた</span></label></div>
-<h2>3. 練習メニューと自由行動の選び方はわかった？</h2>
+<h2>3. 自由行動の選び方はわかった？</h2>
 <div class="ag-pills"><label><input type="radio" name="chapter1_s2" value="わかった"><span>わかった</span></label><label><input type="radio" name="chapter1_s2" value="なんとなく"><span>なんとなく</span></label><label><input type="radio" name="chapter1_s2" value="わからなかった"><span>わからなかった</span></label></div>
 <h2>4. いちばんよかった場面は？</h2>
 <textarea name="chapter1_c2" placeholder="例：○○が△△する場面。なぜよかったかも、ひとことあるとうれしいです"></textarea>
@@ -722,15 +723,17 @@ Module.preRun.push(function () {
 <div class="ag-pills"><label><input type="radio" name="chapter2_s1" value="楽しい"><span>楽しい</span></label><label><input type="radio" name="chapter2_s1" value="ふつう"><span>ふつう</span></label><label><input type="radio" name="chapter2_s1" value="めんどう・長い"><span>めんどう・長い</span></label></div>
 <h2>3. 夜のトークは楽しかった？</h2>
 <div class="ag-pills"><label><input type="radio" name="chapter2_s2" value="楽しい"><span>楽しい</span></label><label><input type="radio" name="chapter2_s2" value="ふつう"><span>ふつう</span></label><label><input type="radio" name="chapter2_s2" value="めんどう"><span>めんどう</span></label></div>
-<h2>4. いちばんよかった場面は？</h2>
+<h2>4. 練習メニューの選び方はわかった？</h2>
+<div class="ag-pills"><label><input type="radio" name="chapter2_s3" value="わかった"><span>わかった</span></label><label><input type="radio" name="chapter2_s3" value="なんとなく"><span>なんとなく</span></label><label><input type="radio" name="chapter2_s3" value="わからなかった"><span>わからなかった</span></label></div>
+<h2>5. いちばんよかった場面は？</h2>
 <textarea name="chapter2_c2" placeholder="例：○○が△△する場面。なぜよかったかも、ひとことあるとうれしいです"></textarea>
-<h2>5. 退屈だった・長いと感じた場面は？</h2>
+<h2>6. 退屈だった・長いと感じた場面は？</h2>
 <textarea name="chapter2_c3" placeholder="例：○○の会話が長い、△△の説明がくり返し"></textarea>
-<h2>6. わかりにくかった・引っかかったところは？</h2>
+<h2>7. わかりにくかった・引っかかったところは？</h2>
 <textarea name="chapter2_c4" placeholder="話の流れ・人の気持ち・サッカーの場面・操作など"></textarea>
-<h2>7. 誤字・おかしな表示・動きがおかしいところは？</h2>
+<h2>8. 誤字・おかしな表示・動きがおかしいところは？</h2>
 <textarea name="chapter2_c5" placeholder="どの場面か（だれのセリフのあたりか）と、何が起きたか"></textarea>
-<h2>8. このまま次の章も遊びたい？</h2>
+<h2>9. このまま次の章も遊びたい？</h2>
 <div class="ag-pills"><label><input type="radio" name="chapter2_c6" value="すぐ遊びたい"><span>すぐ遊びたい</span></label><label><input type="radio" name="chapter2_c6" value="遊びたい"><span>遊びたい</span></label><label><input type="radio" name="chapter2_c6" value="少し休みたい"><span>少し休みたい</span></label><label><input type="radio" name="chapter2_c6" value="あまり"><span>あまり</span></label></div>
 <h2>自動でいっしょに送られる情報</h2><p class="ag-sub" style="text-align:left">名前やメールアドレスなど、あなたが分かるものは入りません</p><div class="ag-auto ah-auto"></div>
 <div class="ah-err ag-err"></div><button class="ag-btn ah-send" type="button">送信して、つづきへ</button><button class="ag-btn sub ah-later" type="button">あとで答える（書いたところは残ります）</button><button class="ag-btn sub ah-copy ag-hidden" type="button">送れないときは：内容をコピー（X の DM などで送ってね）</button></div>
@@ -906,7 +909,7 @@ Module.preRun.push(function () {
     $('agCode').addEventListener('keydown', function (e) { if (e.key === 'Enter') onGate(); });
 
     // ---- アンケート（12/21〜：章ごと＋最後のまとめ） ----
-    var LABELS = {"prologue": [["prologue_c1", "1.この章はおもしろかった？"], ["prologue_s1", "2.主人公の蓮に、気持ちを寄せられた？"], ["prologue_s2", "3.はじめの操作や画面で、迷ったところは？"], ["prologue_c2", "4.いちばんよかった場面は？"], ["prologue_c3", "5.退屈だった・長いと感じた場面は？"], ["prologue_c4", "6.わかりにくかった・引っかかったところは？"], ["prologue_c5", "7.誤字・おかしな表示・動きがおかしいところは？"], ["prologue_c6", "8.このまま次の章も遊びたい？"]], "chapter1": [["chapter1_c1", "1.この章はおもしろかった？"], ["chapter1_s1", "2.サッカー部が動きだすまでの話に、引きこまれた？"], ["chapter1_s2", "3.練習メニューと自由行動の選び方はわかった？"], ["chapter1_c2", "4.いちばんよかった場面は？"], ["chapter1_c3", "5.退屈だった・長いと感じた場面は？"], ["chapter1_c4", "6.わかりにくかった・引っかかったところは？"], ["chapter1_c5", "7.誤字・おかしな表示・動きがおかしいところは？"], ["chapter1_c6", "8.このまま次の章も遊びたい？"]], "chapter2": [["chapter2_c1", "1.この章はおもしろかった？"], ["chapter2_s1", "2.試合の場面（作戦ボード・8秒で選ぶ）の遊び心地は？"], ["chapter2_s2", "3.夜のトークは楽しかった？"], ["chapter2_c2", "4.いちばんよかった場面は？"], ["chapter2_c3", "5.退屈だった・長いと感じた場面は？"], ["chapter2_c4", "6.わかりにくかった・引っかかったところは？"], ["chapter2_c5", "7.誤字・おかしな表示・動きがおかしいところは？"], ["chapter2_c6", "8.このまま次の章も遊びたい？"]], "chapter3": [["chapter3_c1", "1.この章はおもしろかった？"], ["chapter3_s1", "2.冬の選手権の準決勝は、盛り上がった？"], ["chapter3_s2", "3.最後の「残るか、移るか」は迷った？"], ["chapter3_c2", "4.いちばんよかった場面は？"], ["chapter3_c3", "5.退屈だった・長いと感じた場面は？"], ["chapter3_c4", "6.わかりにくかった・引っかかったところは？"], ["chapter3_c5", "7.誤字・おかしな表示・動きがおかしいところは？"], ["chapter3_c6", "8.このまま次の章も遊びたい？"]], "final": [["final_f1", "1.体験版ぜんぶを通して、おもしろかった？"], ["final_f2", "2.いちばん好きなキャラは？"], ["final_f3", "3.いちばん気になるヒロインは？"], ["final_f4", "4.文章は読みやすかった？"], ["final_f5", "5.話のテンポは？"], ["final_f6", "6.絵や音で、よかったところ・気になったところは？"], ["final_f7", "7.タイトル画面とロゴの印象は？"], ["final_f7b", "タイトル画面とロゴで、気になったところがあれば"], ["final_f8", "8.いちばん直してほしいところを1つ"], ["final_f9", "9.第3章のあとの「続きを買う画面」を見て、続きを買いたくなった？"], ["final_f10", "10.続きが 1,500円 だったら？"], ["final_f11", "11.いくらなら、続きを買う？"], ["final_f12", "12.友だちにすすめたい？"], ["final_f13", "13.サッカーはどのくらい好き？"], ["final_f14", "14.ふだん遊ぶゲームは？（いくつでも）"], ["final_f15", "15.このゲームを、どこで知った？"], ["final_f16", "16.発売前のテスト（Android は Google Play のアプリ、iPhone は TestFlight）にも参加できる？"], ["final_f17", "17.ほかに、なんでも（よかったところも、ぜひ）"]]};
+    var LABELS = {"prologue": [["prologue_c1", "1.この章はおもしろかった？"], ["prologue_s1", "2.主人公の蓮に、気持ちを寄せられた？"], ["prologue_s2", "3.はじめの操作や画面で、迷ったところは？"], ["prologue_c2", "4.いちばんよかった場面は？"], ["prologue_c3", "5.退屈だった・長いと感じた場面は？"], ["prologue_c4", "6.わかりにくかった・引っかかったところは？"], ["prologue_c5", "7.誤字・おかしな表示・動きがおかしいところは？"], ["prologue_c6", "8.このまま次の章も遊びたい？"]], "chapter1": [["chapter1_c1", "1.この章はおもしろかった？"], ["chapter1_s1", "2.サッカー部が動きだすまでの話に、引きこまれた？"], ["chapter1_s2", "3.自由行動の選び方はわかった？"], ["chapter1_c2", "4.いちばんよかった場面は？"], ["chapter1_c3", "5.退屈だった・長いと感じた場面は？"], ["chapter1_c4", "6.わかりにくかった・引っかかったところは？"], ["chapter1_c5", "7.誤字・おかしな表示・動きがおかしいところは？"], ["chapter1_c6", "8.このまま次の章も遊びたい？"]], "chapter2": [["chapter2_c1", "1.この章はおもしろかった？"], ["chapter2_s1", "2.試合の場面（作戦ボード・8秒で選ぶ）の遊び心地は？"], ["chapter2_s2", "3.夜のトークは楽しかった？"], ["chapter2_s3", "4.練習メニューの選び方はわかった？"], ["chapter2_c2", "5.いちばんよかった場面は？"], ["chapter2_c3", "6.退屈だった・長いと感じた場面は？"], ["chapter2_c4", "7.わかりにくかった・引っかかったところは？"], ["chapter2_c5", "8.誤字・おかしな表示・動きがおかしいところは？"], ["chapter2_c6", "9.このまま次の章も遊びたい？"]], "chapter3": [["chapter3_c1", "1.この章はおもしろかった？"], ["chapter3_s1", "2.冬の選手権の準決勝は、盛り上がった？"], ["chapter3_s2", "3.最後の「残るか、移るか」は迷った？"], ["chapter3_c2", "4.いちばんよかった場面は？"], ["chapter3_c3", "5.退屈だった・長いと感じた場面は？"], ["chapter3_c4", "6.わかりにくかった・引っかかったところは？"], ["chapter3_c5", "7.誤字・おかしな表示・動きがおかしいところは？"], ["chapter3_c6", "8.このまま次の章も遊びたい？"]], "final": [["final_f1", "1.体験版ぜんぶを通して、おもしろかった？"], ["final_f2", "2.いちばん好きなキャラは？"], ["final_f3", "3.いちばん気になるヒロインは？"], ["final_f4", "4.文章は読みやすかった？"], ["final_f5", "5.話のテンポは？"], ["final_f6", "6.絵や音で、よかったところ・気になったところは？"], ["final_f7", "7.タイトル画面とロゴの印象は？"], ["final_f7b", "タイトル画面とロゴで、気になったところがあれば"], ["final_f8", "8.いちばん直してほしいところを1つ"], ["final_f9", "9.第3章のあとの「続きを買う画面」を見て、続きを買いたくなった？"], ["final_f10", "10.続きが 1,500円 だったら？"], ["final_f11", "11.いくらなら、続きを買う？"], ["final_f12", "12.友だちにすすめたい？"], ["final_f13", "13.サッカーはどのくらい好き？"], ["final_f14", "14.ふだん遊ぶゲームは？（いくつでも）"], ["final_f15", "15.このゲームを、どこで知った？"], ["final_f16", "16.発売前のテスト（Android は Google Play のアプリ、iPhone は TestFlight）にも参加できる？"], ["final_f17", "17.ほかに、なんでも（よかったところも、ぜひ）"]]};
     var TITLES = {"prologue": "プロローグ", "chapter1": "第1章", "chapter2": "第2章", "chapter3": "第3章", "final": "最後のまとめ"};
     var ORDER = ['prologue', 'chapter1', 'chapter2', 'chapter3', 'final'];
     var info = {};
@@ -990,7 +993,7 @@ Module.preRun.push(function () {
       f['ページ'] = 'はじめて ' + stamp(LS.get('anire2_first')) + ' / 最後 ' + stamp(LS.get('anire2_last')) + ' / 開いた回数 ' + (LS.get('anire2_opens') || 0) + ' / 読み込み直し ' + (LS.get('anire2_reloads') || 0);
       var cr = null;
       try { cr = JSON.parse(LS.get('anire_crash' + location.pathname) || 'null'); } catch (e) {}
-      f['とちゅうで落ちた'] = cr ? cr.n + '回（' + cr.at.map(function (a) { return stamp(a[0]) + ' ' + (a[1] || '?') + '・開いて' + a[2] + '分'; }).join(' / ') + '）' : 'なし';
+      f['とちゅうで落ちた'] = cr ? cr.n + '回（' + cr.at.map(function (a) { return stamp(a[0]) + ' ' + (a[1] || '?') + '・開いて' + a[2] + '分' + (a[3] === undefined ? '' : '・' + (a[3] < 120 ? a[3] + '秒' : Math.round(a[3] / 60) + '分') + '後に開き直し'); }).join(' / ') + '）' : 'なし';
       var pk = window.anirePack;
       f['絵の読みこみ'] = pk ? pk.n + '枚・やりなおし' + pk.fail + '・メモリ' + pk.mem + (pk.buf ? '・入れ直し' + pk.buf : '') + (pk.room ? '・保存場所 ' + pk.room : '') + (pk.err ? '・' + String(pk.err).slice(0, 80) : '') : 'なし';
       f['言語'] = navigator.language || '';
