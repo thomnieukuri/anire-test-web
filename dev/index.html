@@ -228,6 +228,8 @@
 
 
 
+
+
 <!-- anire-pregrow -->
 <script>
 /* v0.44.90：1コマごとの待ち時間をなくす（作者 12/23「画面内の動くもののFPSが低い」）。
@@ -335,9 +337,26 @@ Module.preRun.push(function () {
     return new Promise(function (ok, ng) {
       var t = DB.transaction("b", mode), r = f(t.objectStore("b"));
       t.oncomplete = function () { ok(r && r.result); };
-      t.onerror = t.onabort = function () { ng(t.error || "tx"); };
+      t.onerror = t.onabort = function (ev) { ng(t.error || (r && r.error) || (ev.target && ev.target.error) || "tx"); };
     });
   }
+  function why(e) { return ((e && e.name) ? e.name + " " + (e.message || "") : String(e)).slice(0, 70); }
+  /* v0.44.97：iPhone で、パックを保存場所に入れるのに失敗することがあった（冬休みテスト T16：40個のうち27個。入らなかった分は、開くたびにダウンロードし直しになる）。
+     1つずつ順番に入れ、Blob のまま入らなければ、中身（ArrayBuffer）にしてもう一度入れる */
+  var line = Promise.resolve(), asBuf = false;
+  function save(h, b) {
+    var p = line.then(async function () {
+      if (!DB) { return false; }
+      if (!asBuf) {
+        try { await tx("readwrite", function (o) { return o.put(b, h); }); return true; } catch (e) { S.err = "put " + why(e); }
+      }
+      try { var a = await b.arrayBuffer(); await tx("readwrite", function (o) { return o.put(a, h); }); asBuf = true; S.buf = (S.buf || 0) + 1; return true; } catch (e) { S.err = "put2 " + why(e); }
+      return false;
+    });
+    line = p.catch(function () {});
+    return p;
+  }
+  function toBlob(v) { return v instanceof ArrayBuffer ? new Blob([v]) : v; }
   function syncText(url, range) {
     var x = new XMLHttpRequest();
     x.open("GET", url, false);
@@ -374,7 +393,7 @@ Module.preRun.push(function () {
   function refresh(g) {
     var h = J.groups[g][0];
     openDB().then(function (d) { if (d) { DB = d; return tx("readonly", function (o) { return o.get(h); }); } })
-      .then(function (b) { return b || fetch(J.base + h + ".bin").then(function (r) { return r.ok ? r.blob() : null; }); })
+      .then(function (b) { return b ? toBlob(b) : fetch(J.base + h + ".bin").then(function (r) { return r.ok ? r.blob() : null; }); })
       .then(function (b) { if (b && b.size === J.groups[g][1]) { blobs[g] = b; } }).catch(function () {});
   }
   function mount() {
@@ -412,6 +431,7 @@ Module.preRun.push(function () {
     var r = await fetch("pack.json?t=" + Date.now(), { cache: "no-store" });
     if (!r.ok) { return; }
     J = await r.json();
+    try { navigator.storage.estimate().then(function (q) { S.room = Math.round(q.usage / 1e6) + "/" + Math.round(q.quota / 1e6) + "MB"; }).catch(function () {}); } catch (e) {}
     DB = await openDB();
     var have = {}, G = J.groups, need = [], got = 0, all = 0;
     if (DB) { try { (await tx("readonly", function (o) { return o.getAllKeys(); }) || []).forEach(function (k) { have[k] = 1; }); } catch (e) { DB = null; } }
@@ -428,7 +448,7 @@ Module.preRun.push(function () {
         if (!b) { await new Promise(function (z) { setTimeout(z, 800 * (t + 1)); }); }
       }
       if (!b) { throw new Error("pack " + G[i][0]); }
-      if (DB) { try { await tx("readwrite", function (o) { return o.put(b, G[i][0]); }); have[G[i][0]] = 1; b = null; } catch (e) { S.err = "put " + e; } }
+      if (await save(G[i][0], b)) { have[G[i][0]] = 1; b = null; }
       if (b) { blobs[i] = b; S.mem++; }
       got += G[i][1]; say(got, all);
     }
@@ -437,7 +457,7 @@ Module.preRun.push(function () {
     for (var i = 0; i < G.length; i++) {
       if (blobs[i]) { continue; }
       var b = null;
-      try { b = await tx("readonly", function (o) { return o.get(G[i][0]); }); } catch (e) { S.err = "get " + e; }
+      try { b = await tx("readonly", function (o) { return o.get(G[i][0]); }); if (b) { b = toBlob(b); } } catch (e) { S.err = "get " + why(e); }
       if (!b || b.size !== G[i][1]) { DB = null; await one(i); } else { blobs[i] = b; }
     }
     /* この端末で「その場で読む」ができるか、1枚で確かめる。できないときは、いままでどおりメモリに広げる */
@@ -852,10 +872,17 @@ Module.preRun.push(function () {
 
 
 
+
+
 <!-- anire-mobile -->
 <style>
   /* 見えている高さにぴったり合わせる（iPhone の Safari は 100% だとツールバーのぶん下が見切れる） */
   html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #000; }
+  /* v0.44.97（冬休みテスト T16「左上の三本線のところがコピーみたいな表示が出て、戻るのが少しめんどくさかった」）：
+     Ren'Py が付ける左上の「≡」（英語のセーブの取りこみ・ログなど）は使わないので出さない。画面を長く押しても、選択やコピーの表示を出さない */
+  #ContextContainer { display: none !important; }
+  body, canvas, #overlayDiv, #presplash { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  input, textarea, select, .ah-auto { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
   #canvas, #overlayDiv { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; height: 100dvh; height: var(--anm-h, 100dvh); }
   #anm-rot, #anm-fs, #anm-a2hs-link { position: fixed; z-index: 50; font-family: sans-serif; display: none; }
   #anm-rot { left: 0; right: 0; bottom: 18px; text-align: center; color: #ddd; font-size: 15px; line-height: 1.6; pointer-events: none; }
